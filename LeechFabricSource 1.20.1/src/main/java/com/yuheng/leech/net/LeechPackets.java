@@ -15,18 +15,16 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 
-import java.util.Map;
-import java.util.WeakHashMap;
-
 public final class LeechPackets {
     public static final Identifier AIR_JUMP = LeechMod.id("air_jump");
     public static final Identifier AIR_JUMP_APPLIED = LeechMod.id("air_jump_applied");
     public static final Identifier SUMMON_SWORD = LeechMod.id("summon_sword");
     public static final Identifier OPEN_STORAGE = LeechMod.id("open_storage");
 
-    private static final int AIR_JUMP_COOLDOWN_TICKS = 3;
-    // Accessed only on the server thread. Weak keys do not retain old player sessions.
-    private static final Map<ServerPlayerEntity, Integer> AIR_JUMP_NEXT_ALLOWED_TICKS = new WeakHashMap<>();
+    // Match the old three-tick cycle's average Y speed: 0.42, 0.3332, 0.248136.
+    // Apply every tick without a cooldown, so cobwebs cannot pull the player
+    // down between boosts. Client and server share this value.
+    public static final double AIR_JUMP_UPWARD_SPEED = 0.3337786666666667D;
 
     private LeechPackets() {
     }
@@ -52,20 +50,12 @@ public final class LeechPackets {
         if (player.isOnGround()) {
             return;
         }
-        int currentTick = player.age;
-        Integer nextAllowedTick = AIR_JUMP_NEXT_ALLOWED_TICKS.get(player);
-        // Subtraction also preserves the short interval if the tick counter wraps.
-        if (nextAllowedTick != null && currentTick - nextAllowedTick < 0) {
-            return;
-        }
-
         Vec3d velocity = player.getVelocity();
-        player.setVelocity(velocity.x, 0.42D, velocity.z);
+        player.setVelocity(velocity.x, AIR_JUMP_UPWARD_SPEED, velocity.z);
         player.fallDistance = 0.0F;
         // Confirm only the vertical jump. A full velocity packet would replace
         // the client's horizontal movement with the server's stale X/Z values.
         ServerPlayNetworking.send(player, AIR_JUMP_APPLIED, PacketByteBufs.empty());
-        AIR_JUMP_NEXT_ALLOWED_TICKS.put(player, currentTick + AIR_JUMP_COOLDOWN_TICKS);
     }
 
     private static void handleSummonSword(ServerPlayerEntity player) {

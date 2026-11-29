@@ -51,13 +51,13 @@ public class LeechClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(LeechPackets.AIR_JUMP_APPLIED,
                 (client, handler, buf, responseSender) -> client.execute(() -> {
-                    if (client.player == null) {
+                    // Ignore confirmations that arrive after jump was released,
+                    // the sword was put away, or the player landed.
+                    if (!canAirJump(client)) {
                         return;
                     }
 
-                    Vec3d velocity = client.player.getVelocity();
-                    client.player.setVelocity(velocity.x, 0.42D, velocity.z);
-                    client.player.fallDistance = 0.0F;
+                    applyAirJump(client);
                 })
         );
 
@@ -78,11 +78,24 @@ public class LeechClient implements ClientModInitializer {
         }
 
         // Reuse vanilla jump key for the air-jump mechanism.
-        // Server-side per-player cooldown keeps it from firing every tick too fast.
-        if (client.options.jumpKey.isPressed()
-                && !client.player.isOnGround()
-                && LeechSwordItem.isLeechSwordMainHand(client.player)) {
+        // Apply locally every tick instead of waiting for the round trip, so
+        // upward motion remains continuous even while slowed by cobwebs.
+        if (canAirJump(client)) {
+            applyAirJump(client);
             ClientPlayNetworking.send(LeechPackets.AIR_JUMP, PacketByteBufs.empty());
         }
+    }
+
+    private static boolean canAirJump(MinecraftClient client) {
+        return client.player != null && client.world != null && client.currentScreen == null
+                && client.options.jumpKey.isPressed()
+                && !client.player.isOnGround()
+                && LeechSwordItem.isLeechSwordMainHand(client.player);
+    }
+
+    private static void applyAirJump(MinecraftClient client) {
+        Vec3d velocity = client.player.getVelocity();
+        client.player.setVelocity(velocity.x, LeechPackets.AIR_JUMP_UPWARD_SPEED, velocity.z);
+        client.player.fallDistance = 0.0F;
     }
 }
