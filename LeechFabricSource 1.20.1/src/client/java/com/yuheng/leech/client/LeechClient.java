@@ -17,7 +17,6 @@ import org.lwjgl.glfw.GLFW;
 
 public class LeechClient implements ClientModInitializer {
     private static KeyBinding summonSwordKey;
-    private static KeyBinding clearLevitationKey;
     private static KeyBinding openStorageKey;
 
     @Override
@@ -26,13 +25,6 @@ public class LeechClient implements ClientModInitializer {
                 "key.leech.summon_sword",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_N,
-                "category.leech"
-        ));
-
-        clearLevitationKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.leech.clear_levitation",
-                InputUtil.Type.KEYSYM,
-                GLFW.GLFW_KEY_R,
                 "category.leech"
         ));
 
@@ -79,10 +71,6 @@ public class LeechClient implements ClientModInitializer {
 
         while (summonSwordKey.wasPressed()) {
             ClientPlayNetworking.send(LeechPackets.SUMMON_SWORD, PacketByteBufs.empty());
-        }
-
-        while (clearLevitationKey.wasPressed()) {
-            ClientPlayNetworking.send(LeechPackets.CLEAR_LEVITATION, PacketByteBufs.empty());
         }
 
         while (openStorageKey.wasPressed()) {

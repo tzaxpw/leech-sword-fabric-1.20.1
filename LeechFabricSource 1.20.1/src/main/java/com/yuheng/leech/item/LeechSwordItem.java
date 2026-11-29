@@ -106,8 +106,7 @@ public class LeechSwordItem extends PickaxeItem {
             user.heal(1.0F);
             user.fallDistance = 0.0F;
 
-            // Right-click cleanse list. Levitation is intentionally NOT here anymore;
-            // it is removed by the separate keybind packet.
+            // Right-click cleanse list, including Levitation.
             user.removeStatusEffect(StatusEffects.SLOWNESS);
             user.removeStatusEffect(StatusEffects.NAUSEA);
             user.removeStatusEffect(StatusEffects.DARKNESS);
@@ -116,6 +115,7 @@ public class LeechSwordItem extends PickaxeItem {
             user.removeStatusEffect(StatusEffects.MINING_FATIGUE);
             user.removeStatusEffect(StatusEffects.UNLUCK);
             user.removeStatusEffect(StatusEffects.WEAKNESS);
+            user.removeStatusEffect(StatusEffects.LEVITATION);
         }
 
         return TypedActionResult.consume(stack);

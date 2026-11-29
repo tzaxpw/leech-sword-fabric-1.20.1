@@ -7,7 +7,6 @@ import com.yuheng.leech.storage.LeechStorageState;
 import com.yuheng.leech.util.LeechUtil;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.item.ItemStack;
 import net.minecraft.screen.GenericContainerScreenHandler;
 import net.minecraft.screen.SimpleNamedScreenHandlerFactory;
@@ -23,7 +22,6 @@ public final class LeechPackets {
     public static final Identifier AIR_JUMP = LeechMod.id("air_jump");
     public static final Identifier AIR_JUMP_APPLIED = LeechMod.id("air_jump_applied");
     public static final Identifier SUMMON_SWORD = LeechMod.id("summon_sword");
-    public static final Identifier CLEAR_LEVITATION = LeechMod.id("clear_levitation");
     public static final Identifier OPEN_STORAGE = LeechMod.id("open_storage");
 
     private static final int AIR_JUMP_COOLDOWN_TICKS = 3;
@@ -40,10 +38,6 @@ public final class LeechPackets {
 
         ServerPlayNetworking.registerGlobalReceiver(SUMMON_SWORD, (server, player, handler, buf, responseSender) ->
                 server.execute(() -> handleSummonSword(player))
-        );
-
-        ServerPlayNetworking.registerGlobalReceiver(CLEAR_LEVITATION, (server, player, handler, buf, responseSender) ->
-                server.execute(() -> handleClearLevitation(player))
         );
 
         ServerPlayNetworking.registerGlobalReceiver(OPEN_STORAGE, (server, player, handler, buf, responseSender) ->
@@ -83,15 +77,6 @@ public final class LeechPackets {
         if (!player.getInventory().insertStack(stack)) {
             player.dropItem(stack, false);
         }
-    }
-
-    private static void handleClearLevitation(ServerPlayerEntity player) {
-        if (!LeechUtil.hasLeechSword(player)) {
-            return;
-        }
-
-        player.removeStatusEffect(StatusEffects.LEVITATION);
-        player.fallDistance = 0.0F;
     }
 
     private static void handleOpenStorage(ServerPlayerEntity player) {
