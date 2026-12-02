@@ -14,7 +14,7 @@ public class LeechToolMaterial implements ToolMaterial {
 
     @Override
     public float getMiningSpeedMultiplier() {
-        return 6.0F;
+        return 8.0F;
     }
 
     @Override

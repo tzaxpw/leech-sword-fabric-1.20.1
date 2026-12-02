@@ -146,18 +146,18 @@ public class LeechSwordItem extends PickaxeItem {
                 int normalHitIFrames = target.timeUntilRegen;
                 float normalHitLastDamage = accessor.leech$getLastDamageTaken();
 
-                // Temporarily clear the just-applied normal hit i-frames so the extra 3 true damage is not eaten.
+                // Temporarily clear the just-applied normal hit i-frames so the extra 4 true damage is not eaten.
                 target.timeUntilRegen = 0;
                 target.hurtTime = 0;
 
-                target.damage(LeechDamageSources.trueDamage(player), 3.0F);
+                target.damage(LeechDamageSources.trueDamage(player), 4.0F);
 
                 // Restore an invulnerability window after the extra hit.
                 // Without restoring lastDamageTaken, fast clicks can leak damage through vanilla's
                 // "larger damage during i-frames" rule, making click speed equal DPS.
                 target.timeUntilRegen = Math.max(target.timeUntilRegen, Math.max(normalHitIFrames, 20));
                 accessor.leech$setLastDamageTaken(
-                        Math.max(accessor.leech$getLastDamageTaken(), normalHitLastDamage + 3.0F)
+                        Math.max(accessor.leech$getLastDamageTaken(), normalHitLastDamage + 4.0F)
                 );
             }
         }
@@ -178,7 +178,7 @@ public class LeechSwordItem extends PickaxeItem {
     @Override
     public float getMiningSpeedMultiplier(ItemStack stack, BlockState state) {
         // Old mod behavior: fixed high mining speed on every block.
-        // 6.0F matches iron pickaxe / iron shovel speed.
+        // 8.0F matches diamond pickaxe / diamond shovel speed.
         return state.isAir() ? 1.0F : LeechToolMaterial.INSTANCE.getMiningSpeedMultiplier();
     }
 
