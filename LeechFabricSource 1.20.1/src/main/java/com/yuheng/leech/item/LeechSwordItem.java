@@ -3,6 +3,7 @@ package com.yuheng.leech.item;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import com.yuheng.leech.LeechMod;
+import com.yuheng.leech.handler.LeechInventoryHealthHandler;
 import com.yuheng.leech.mixin.LivingEntityAccessor;
 import com.yuheng.leech.util.LeechDamageSources;
 import net.minecraft.block.BlockState;
@@ -103,7 +104,12 @@ public class LeechSwordItem extends PickaxeItem {
         if (!world.isClient) {
             ensureNativeNbt(stack);
 
-            user.heal(1.0F);
+            // Refresh first so the final attribute includes this sword's bonus,
+            // including on the first use after picking it up or changing base HP.
+            LeechInventoryHealthHandler.updatePlayer(user);
+            float healing = (float) Math.max(1.0D,
+                    user.getAttributeValue(EntityAttributes.GENERIC_MAX_HEALTH) * 0.025D);
+            user.heal(healing);
             user.fallDistance = 0.0F;
 
             // Right-click cleanse list, including Levitation.
@@ -142,22 +148,25 @@ public class LeechSwordItem extends PickaxeItem {
             target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 120, 1));
 
             if (target.isAlive()) {
+                LeechInventoryHealthHandler.updatePlayer(player);
+                float extraTrueDamage = (float) Math.max(6.0D,
+                        player.getAttributeValue(EntityAttributes.GENERIC_MAX_HEALTH) * 0.15D);
                 LivingEntityAccessor accessor = (LivingEntityAccessor) target;
                 int normalHitIFrames = target.timeUntilRegen;
                 float normalHitLastDamage = accessor.leech$getLastDamageTaken();
 
-                // Temporarily clear the just-applied normal hit i-frames so the extra 4 true damage is not eaten.
+                // Temporarily clear the just-applied normal hit i-frames so the extra true damage is not eaten.
                 target.timeUntilRegen = 0;
                 target.hurtTime = 0;
 
-                target.damage(LeechDamageSources.trueDamage(player), 4.0F);
+                target.damage(LeechDamageSources.trueDamage(player), extraTrueDamage);
 
                 // Restore an invulnerability window after the extra hit.
                 // Without restoring lastDamageTaken, fast clicks can leak damage through vanilla's
                 // "larger damage during i-frames" rule, making click speed equal DPS.
                 target.timeUntilRegen = Math.max(target.timeUntilRegen, Math.max(normalHitIFrames, 20));
                 accessor.leech$setLastDamageTaken(
-                        Math.max(accessor.leech$getLastDamageTaken(), normalHitLastDamage + 4.0F)
+                        Math.max(accessor.leech$getLastDamageTaken(), normalHitLastDamage + extraTrueDamage)
                 );
             }
         }
