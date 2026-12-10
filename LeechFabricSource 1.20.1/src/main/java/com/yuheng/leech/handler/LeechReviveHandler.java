@@ -3,10 +3,15 @@ package com.yuheng.leech.handler;
 import com.yuheng.leech.item.LeechSwordItem;
 import com.yuheng.leech.storage.LeechStorageState;
 import com.yuheng.leech.util.LeechUtil;
-import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.network.packet.s2c.play.SubtitleS2CPacket;
+import net.minecraft.network.packet.s2c.play.TitleFadeS2CPacket;
+import net.minecraft.network.packet.s2c.play.TitleS2CPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 
 import java.util.HashSet;
 import java.util.Locale;
@@ -15,7 +20,6 @@ import java.util.UUID;
 
 public final class LeechReviveHandler {
     public static final int REVIVE_COOLDOWN_TICKS = 5 * 60 * 20;
-    private static final float MIN_REVIVE_HEALTH = 20.0F;
     private static final Set<UUID> VISIBLE_ACTION_BARS = new HashSet<>();
 
     private LeechReviveHandler() {
@@ -33,11 +37,10 @@ public final class LeechReviveHandler {
 
         // Ensure the inventory health modifier exists before setHealth clamps the value.
         LeechInventoryHealthHandler.updatePlayer(player);
-        // Raw base health excludes the sword, equipment, and effect modifiers.
-        float reviveHealth = revivalHealthForBase(
-                player.getAttributeBaseValue(EntityAttributes.GENERIC_MAX_HEALTH));
-        player.setHealth(reviveHealth);
+        // Restore full health, including the sword, equipment, and effect modifiers.
+        player.setHealth(player.getMaxHealth());
         state.setReviveCooldownTicks(player.getUuid(), REVIVE_COOLDOWN_TICKS);
+        showRevivalNotice(player);
 
         if (LeechSwordItem.isLeechSwordMainHand(player)) {
             showCooldown(player, REVIVE_COOLDOWN_TICKS);
@@ -45,8 +48,14 @@ public final class LeechReviveHandler {
         return true;
     }
 
-    static float revivalHealthForBase(double baseMaxHealth) {
-        return (float) Math.max(MIN_REVIVE_HEALTH, baseMaxHealth * 2.0D);
+    private static void showRevivalNotice(ServerPlayerEntity player) {
+        // Use the smaller vanilla subtitle below the crosshair, with no large title.
+        // 2 ticks in + 30 ticks visible + 8 ticks out = 2 seconds at 20 TPS.
+        player.networkHandler.sendPacket(new TitleFadeS2CPacket(2, 30, 8));
+        player.networkHandler.sendPacket(new SubtitleS2CPacket(
+                Text.literal("REVIVED!").formatted(Formatting.GOLD, Formatting.BOLD)));
+        player.networkHandler.sendPacket(new TitleS2CPacket(Text.empty()));
+        player.playSound(SoundEvents.ITEM_TOTEM_USE, SoundCategory.PLAYERS, 1.0F, 1.0F);
     }
 
     public static void tick(MinecraftServer server) {
