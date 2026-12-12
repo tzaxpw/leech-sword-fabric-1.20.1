@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import com.yuheng.leech.LeechMod;
 import com.yuheng.leech.handler.LeechInventoryHealthHandler;
+import com.yuheng.leech.handler.LeechReviveHandler;
 import com.yuheng.leech.mixin.LivingEntityAccessor;
 import com.yuheng.leech.util.LeechDamageSources;
 import net.minecraft.block.BlockState;
@@ -18,6 +19,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.PickaxeItem;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Hand;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.UseAction;
@@ -147,10 +149,11 @@ public class LeechSwordItem extends PickaxeItem {
             // Slowness II, 120 ticks. Amplifier 1 means level II.
             target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 120, 1));
 
-            if (target.isAlive()) {
+            if (target.isAlive()
+                    && !(target instanceof ServerPlayerEntity defender && LeechReviveHandler.isProtected(defender))) {
                 LeechInventoryHealthHandler.updatePlayer(player);
-                float extraTrueDamage = (float) Math.max(6.0D,
-                        player.getAttributeValue(EntityAttributes.GENERIC_MAX_HEALTH) * 0.15D);
+                float extraTrueDamage = calculateExtraTrueDamage(
+                        player.getAttributeValue(EntityAttributes.GENERIC_MAX_HEALTH), target.getMaxHealth());
                 LivingEntityAccessor accessor = (LivingEntityAccessor) target;
                 int normalHitIFrames = target.timeUntilRegen;
                 float normalHitLastDamage = accessor.leech$getLastDamageTaken();
@@ -173,6 +176,10 @@ public class LeechSwordItem extends PickaxeItem {
 
         // Do not call super.postHit(), because the item is intended to behave like Unbreakable:1b.
         return true;
+    }
+
+    static float calculateExtraTrueDamage(double attackerMaxHealth, float targetMaxHealth) {
+        return (float) Math.max(Math.max(6.0D, attackerMaxHealth * 0.15D), targetMaxHealth / 40.0D);
     }
 
     @Override

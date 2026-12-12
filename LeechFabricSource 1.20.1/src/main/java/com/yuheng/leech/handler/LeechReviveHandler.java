@@ -13,14 +13,17 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
-import java.util.HashSet;
 import java.util.Locale;
-import java.util.Set;
-import java.util.UUID;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 public final class LeechReviveHandler {
-    public static final int REVIVE_COOLDOWN_TICKS = 5 * 60 * 20;
-    private static final Set<UUID> VISIBLE_ACTION_BARS = new HashSet<>();
+    private static final int TICKS_PER_SECOND = 20;
+    public static final int REVIVE_COOLDOWN_TICKS = 180 * TICKS_PER_SECOND;
+    private static final int REVIVE_PROTECTION_TICKS = 5 * TICKS_PER_SECOND;
+    private static final Map<ServerPlayerEntity, Integer> PROTECTION_END_TICKS = new WeakHashMap<>();
+    // Negative seconds denote protection; positive seconds denote cooldown.
+    private static final Map<ServerPlayerEntity, Integer> DISPLAY_SECONDS = new WeakHashMap<>();
 
     private LeechReviveHandler() {
     }
@@ -30,7 +33,8 @@ public final class LeechReviveHandler {
             return false;
         }
 
-        LeechStorageState state = LeechStorageState.get(player.getServer());
+        MinecraftServer server = player.getServer();
+        LeechStorageState state = LeechStorageState.get(server);
         if (state.getReviveCooldownTicks(player.getUuid()) > 0) {
             return false;
         }
@@ -40,12 +44,27 @@ public final class LeechReviveHandler {
         // Restore full health, including the sword, equipment, and effect modifiers.
         player.setHealth(player.getMaxHealth());
         state.setReviveCooldownTicks(player.getUuid(), REVIVE_COOLDOWN_TICKS);
+        PROTECTION_END_TICKS.put(player, server.getTicks() + REVIVE_PROTECTION_TICKS);
         showRevivalNotice(player);
-
-        if (LeechSwordItem.isLeechSwordMainHand(player)) {
-            showCooldown(player, REVIVE_COOLDOWN_TICKS);
-        }
+        updateActionBar(player, -secondsCeil(REVIVE_PROTECTION_TICKS));
         return true;
+    }
+
+    public static boolean isProtected(ServerPlayerEntity player) {
+        return protectionTicks(player) > 0;
+    }
+
+    private static int protectionTicks(ServerPlayerEntity player) {
+        Integer endTick = PROTECTION_END_TICKS.get(player);
+        if (endTick == null) {
+            return 0;
+        }
+        int remainingTicks = endTick - player.getServer().getTicks();
+        if (remainingTicks <= 0) {
+            PROTECTION_END_TICKS.remove(player);
+            return 0;
+        }
+        return remainingTicks;
     }
 
     private static void showRevivalNotice(ServerPlayerEntity player) {
@@ -62,27 +81,31 @@ public final class LeechReviveHandler {
         LeechStorageState state = LeechStorageState.get(server);
 
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-            UUID playerUuid = player.getUuid();
-            int remainingTicks = state.tickReviveCooldown(playerUuid);
-            boolean shouldShow = remainingTicks > 0 && LeechSwordItem.isLeechSwordMainHand(player);
-
-            if (shouldShow) {
-                if (!VISIBLE_ACTION_BARS.contains(playerUuid) || remainingTicks % 20 == 0) {
-                    showCooldown(player, remainingTicks);
-                }
-            } else if (VISIBLE_ACTION_BARS.remove(playerUuid)) {
-                player.sendMessage(Text.empty(), true);
-            }
+            int cooldown = state.tickReviveCooldown(player.getUuid());
+            int protection = protectionTicks(player);
+            int display = protection > 0 ? -secondsCeil(protection)
+                    : (cooldown > 0 && LeechSwordItem.isLeechSwordMainHand(player) ? secondsCeil(cooldown) : 0);
+            updateActionBar(player, display);
         }
     }
 
-    private static void showCooldown(ServerPlayerEntity player, int remainingTicks) {
-        int totalSeconds = (remainingTicks + 19) / 20;
-        int minutes = totalSeconds / 60;
-        int seconds = totalSeconds % 60;
-        String message = String.format(Locale.ROOT, "Revive Cooldown: %02d:%02d", minutes, seconds);
+    private static int secondsCeil(int ticks) {
+        return (ticks + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND;
+    }
 
-        player.sendMessage(Text.literal(message), true);
-        VISIBLE_ACTION_BARS.add(player.getUuid());
+    private static void updateActionBar(ServerPlayerEntity player, int seconds) {
+        if (DISPLAY_SECONDS.getOrDefault(player, 0) == seconds) {
+            return;
+        }
+        if (seconds == 0) {
+            DISPLAY_SECONDS.remove(player);
+            player.sendMessage(Text.empty(), true);
+            return;
+        }
+        DISPLAY_SECONDS.put(player, seconds);
+        Text message = seconds < 0
+                ? Text.literal("Invulnerable: " + -seconds + "s").formatted(Formatting.AQUA, Formatting.BOLD)
+                : Text.literal(String.format(Locale.ROOT, "Revive Cooldown: %02d:%02d", seconds / 60, seconds % 60));
+        player.sendMessage(message, true);
     }
 }

@@ -8,7 +8,8 @@
     "LivingEntityAccessor",
     "LivingEntityBlockingMixin",
     "LivingEntityReviveMixin",
-    "ServerPlayerHealthLoadMixin"
+    "ServerPlayerHealthLoadMixin",
+    "ServerPlayerReviveProtectionMixin"
   ],
   "client": [
     "ClientPlayerEntityMovementMixin",

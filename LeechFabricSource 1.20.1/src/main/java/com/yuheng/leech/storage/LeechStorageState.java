@@ -1,5 +1,6 @@
 package com.yuheng.leech.storage;
 
+import com.yuheng.leech.handler.LeechReviveHandler;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
@@ -52,7 +53,8 @@ public class LeechStorageState extends PersistentState {
         for (String uuidString : cooldowns.getKeys()) {
             try {
                 UUID uuid = UUID.fromString(uuidString);
-                int remainingTicks = cooldowns.getInt(uuidString);
+                int remainingTicks = Math.min(cooldowns.getInt(uuidString),
+                        LeechReviveHandler.REVIVE_COOLDOWN_TICKS);
                 if (remainingTicks > 0) {
                     state.reviveCooldownTicks.put(uuid, remainingTicks);
                 }
