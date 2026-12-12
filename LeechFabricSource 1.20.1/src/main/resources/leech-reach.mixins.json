@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "com.yuheng.leech.mixin.reach",
+  "plugin": "com.yuheng.leech.reach.LeechReachMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "ReachEntityAttributesMixin",
+    "ServerBlockBreakingReachMixin",
+    "ServerInteractionReachMixin"
+  ],
+  "client": [
+    "GameRendererReachMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
