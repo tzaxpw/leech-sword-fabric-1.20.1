@@ -1,5 +1,6 @@
 package com.yuheng.leech.item;
 
+import com.yuheng.leech.core.LeechRules;
 import net.minecraft.item.Items;
 import net.minecraft.item.ToolMaterial;
 import net.minecraft.recipe.Ingredient;
@@ -9,12 +10,12 @@ public class LeechToolMaterial implements ToolMaterial {
 
     @Override
     public int getDurability() {
-        return 2500;
+        return LeechRules.DURABILITY;
     }
 
     @Override
     public float getMiningSpeedMultiplier() {
-        return 8.0F;
+        return LeechRules.MINING_SPEED;
     }
 
     @Override
@@ -24,12 +25,12 @@ public class LeechToolMaterial implements ToolMaterial {
 
     @Override
     public int getMiningLevel() {
-        return 4;
+        return LeechRules.MINING_LEVEL;
     }
 
     @Override
     public int getEnchantability() {
-        return 15;
+        return LeechRules.ENCHANTABILITY;
     }
 
     @Override

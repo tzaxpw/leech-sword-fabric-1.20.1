@@ -1,6 +1,6 @@
 package com.yuheng.leech.mixin;
 
-import com.yuheng.leech.client.LeechAirMovement;
+import com.yuheng.leech.core.LeechRules;
 import com.yuheng.leech.item.LeechSwordItem;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.player.PlayerEntity;
@@ -28,6 +28,6 @@ public abstract class PlayerEntityAirMovementMixin {
             return;
         }
 
-        cir.setReturnValue(LeechAirMovement.accelerationFor(player.getMovementSpeed()));
+        cir.setReturnValue(LeechRules.airAcceleration(player.getMovementSpeed()));
     }
 }

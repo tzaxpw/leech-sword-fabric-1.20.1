@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "leech",
-  "version": "1.0.0",
+  "version": "${version}",
   "name": "Leech Sword",
   "description": "Leech Sword for Fabric 1.20.1.",
   "authors": [
@@ -20,13 +20,23 @@
     ]
   },
   "depends": {
-    "fabricloader": ">=0.15.0",
+    "fabricloader": ">=0.16.10",
     "minecraft": "~1.20.1",
     "java": ">=17",
-    "fabric-api": "*"
+    "fabric-api-base": "*",
+    "fabric-lifecycle-events-v1": "*",
+    "fabric-entity-events-v1": "*",
+    "fabric-item-group-api-v1": "*",
+    "fabric-networking-api-v1": "*",
+    "fabric-transitive-access-wideners-v1": "*",
+    "fabric-registry-sync-v0": "*",
+    "fabric-resource-loader-v0": "*"
   },
   "mixins": [
     "leech.mixins.json",
     "leech-reach.mixins.json"
-  ]
+  ],
+  "recommends": {
+    "fabric-key-binding-api-v1": "*"
+  }
 }

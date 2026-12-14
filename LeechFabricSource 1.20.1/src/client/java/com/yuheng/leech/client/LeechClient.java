@@ -1,6 +1,7 @@
 package com.yuheng.leech.client;
 
 import com.yuheng.leech.LeechMod;
+import com.yuheng.leech.handler.LeechPlayer;
 import com.yuheng.leech.item.LeechSwordItem;
 import com.yuheng.leech.net.LeechPackets;
 import net.fabricmc.api.ClientModInitializer;
@@ -8,11 +9,10 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-import net.fabricmc.fabric.api.object.builder.v1.client.model.FabricModelPredicateProviderRegistry;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.item.ModelPredicateProviderRegistry;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
-import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
 public class LeechClient implements ClientModInitializer {
@@ -37,7 +37,7 @@ public class LeechClient implements ClientModInitializer {
 
         // Resolve the blocking model per rendered entity/stack.
         // This also lets other players see the correct blocking model.
-        FabricModelPredicateProviderRegistry.register(
+        ModelPredicateProviderRegistry.register(
                 LeechMod.LEECH_SWORD,
                 LeechMod.id("blocking"),
                 (stack, world, entity, seed) ->
@@ -57,7 +57,7 @@ public class LeechClient implements ClientModInitializer {
                         return;
                     }
 
-                    applyAirJump(client);
+                    LeechPlayer.applyAirJump(client.player);
                 })
         );
 
@@ -81,7 +81,7 @@ public class LeechClient implements ClientModInitializer {
         // Apply locally every tick instead of waiting for the round trip, so
         // upward motion remains continuous even while slowed by cobwebs.
         if (canAirJump(client)) {
-            applyAirJump(client);
+            LeechPlayer.applyAirJump(client.player);
             ClientPlayNetworking.send(LeechPackets.AIR_JUMP, PacketByteBufs.empty());
         }
     }
@@ -91,11 +91,5 @@ public class LeechClient implements ClientModInitializer {
                 && client.options.jumpKey.isPressed()
                 && !client.player.isOnGround()
                 && LeechSwordItem.isLeechSwordMainHand(client.player);
-    }
-
-    private static void applyAirJump(MinecraftClient client) {
-        Vec3d velocity = client.player.getVelocity();
-        client.player.setVelocity(velocity.x, LeechPackets.AIR_JUMP_UPWARD_SPEED, velocity.z);
-        client.player.fallDistance = 0.0F;
     }
 }

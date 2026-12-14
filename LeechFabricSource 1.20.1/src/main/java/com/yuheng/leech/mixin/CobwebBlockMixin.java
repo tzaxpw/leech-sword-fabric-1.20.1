@@ -1,5 +1,6 @@
 package com.yuheng.leech.mixin;
 
+import com.yuheng.leech.core.LeechRules;
 import com.yuheng.leech.item.LeechSwordItem;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.BlockState;
@@ -21,7 +22,7 @@ public abstract class CobwebBlockMixin {
         if (state.isOf(Blocks.COBWEB) && LeechSwordItem.isLeechSwordMainHand(player)) {
             // Two progress updates = 0.1 seconds at 20 TPS, including while airborne.
             // Cobweb collisions and all other blocks retain their normal behavior.
-            cir.setReturnValue(0.5F);
+            cir.setReturnValue(LeechRules.COBWEB_PROGRESS);
         }
     }
 }

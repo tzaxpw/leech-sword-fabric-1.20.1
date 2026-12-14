@@ -1,20 +1,18 @@
 package com.yuheng.leech.storage;
 
-import com.yuheng.leech.handler.LeechReviveHandler;
+import com.yuheng.leech.core.LeechRules;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.inventory.Inventories;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.collection.DefaultedList;
 import net.minecraft.world.PersistentState;
 import net.minecraft.world.PersistentStateManager;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
 public class LeechStorageState extends PersistentState {
-    public static final int STORAGE_SIZE = 54;
     private static final String SAVE_ID = "leech_storage";
 
     private final Map<UUID, DefaultedList<ItemStack>> inventories = new HashMap<>();
@@ -32,17 +30,8 @@ public class LeechStorageState extends PersistentState {
         for (String uuidString : players.getKeys()) {
             try {
                 UUID uuid = UUID.fromString(uuidString);
-                DefaultedList<ItemStack> inventory = DefaultedList.ofSize(STORAGE_SIZE, ItemStack.EMPTY);
-                NbtList items = players.getCompound(uuidString).getList("Items", 10);
-
-                for (int i = 0; i < items.size(); i++) {
-                    NbtCompound itemNbt = items.getCompound(i);
-                    int slot = itemNbt.getByte("Slot") & 255;
-                    if (slot >= 0 && slot < STORAGE_SIZE) {
-                        inventory.set(slot, ItemStack.fromNbt(itemNbt));
-                    }
-                }
-
+                DefaultedList<ItemStack> inventory = DefaultedList.ofSize(LeechRules.STORAGE_SIZE, ItemStack.EMPTY);
+                Inventories.readNbt(players.getCompound(uuidString), inventory);
                 state.inventories.put(uuid, inventory);
             } catch (IllegalArgumentException ignored) {
                 // Ignore corrupted or old entries instead of preventing the world from loading.
@@ -54,7 +43,7 @@ public class LeechStorageState extends PersistentState {
             try {
                 UUID uuid = UUID.fromString(uuidString);
                 int remainingTicks = Math.min(cooldowns.getInt(uuidString),
-                        LeechReviveHandler.REVIVE_COOLDOWN_TICKS);
+                        LeechRules.COOLDOWN);
                 if (remainingTicks > 0) {
                     state.reviveCooldownTicks.put(uuid, remainingTicks);
                 }
@@ -70,40 +59,19 @@ public class LeechStorageState extends PersistentState {
     public NbtCompound writeNbt(NbtCompound nbt) {
         NbtCompound players = new NbtCompound();
 
-        for (Map.Entry<UUID, DefaultedList<ItemStack>> entry : this.inventories.entrySet()) {
-            NbtCompound playerNbt = new NbtCompound();
-            NbtList items = new NbtList();
-            DefaultedList<ItemStack> inventory = entry.getValue();
-
-            for (int slot = 0; slot < inventory.size(); slot++) {
-                ItemStack stack = inventory.get(slot);
-                if (!stack.isEmpty()) {
-                    NbtCompound itemNbt = new NbtCompound();
-                    itemNbt.putByte("Slot", (byte) slot);
-                    stack.writeNbt(itemNbt);
-                    items.add(itemNbt);
-                }
-            }
-
-            playerNbt.put("Items", items);
-            players.put(entry.getKey().toString(), playerNbt);
-        }
-
+        inventories.forEach((uuid, stacks) ->
+                players.put(uuid.toString(), Inventories.writeNbt(new NbtCompound(), stacks)));
         nbt.put("Players", players);
 
         NbtCompound cooldowns = new NbtCompound();
-        for (Map.Entry<UUID, Integer> entry : this.reviveCooldownTicks.entrySet()) {
-            if (entry.getValue() > 0) {
-                cooldowns.putInt(entry.getKey().toString(), entry.getValue());
-            }
-        }
+        reviveCooldownTicks.forEach((uuid, ticks) -> cooldowns.putInt(uuid.toString(), ticks));
         nbt.put("ReviveCooldowns", cooldowns);
 
         return nbt;
     }
 
     public DefaultedList<ItemStack> getInventory(UUID playerUuid) {
-        return this.inventories.computeIfAbsent(playerUuid, uuid -> DefaultedList.ofSize(STORAGE_SIZE, ItemStack.EMPTY));
+        return this.inventories.computeIfAbsent(playerUuid, uuid -> DefaultedList.ofSize(LeechRules.STORAGE_SIZE, ItemStack.EMPTY));
     }
 
     public int getReviveCooldownTicks(UUID playerUuid) {
@@ -126,12 +94,7 @@ public class LeechStorageState extends PersistentState {
         }
 
         int updatedTicks = remainingTicks - 1;
-        if (updatedTicks > 0) {
-            this.reviveCooldownTicks.put(playerUuid, updatedTicks);
-        } else {
-            this.reviveCooldownTicks.remove(playerUuid);
-        }
-        this.markDirty();
+        setReviveCooldownTicks(playerUuid, updatedTicks);
         return updatedTicks;
     }
 }

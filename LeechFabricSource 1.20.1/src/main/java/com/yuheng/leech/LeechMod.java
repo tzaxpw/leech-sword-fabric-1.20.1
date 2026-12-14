@@ -5,6 +5,7 @@ import com.yuheng.leech.handler.LeechInventoryHealthHandler;
 import com.yuheng.leech.handler.LeechReviveHandler;
 import com.yuheng.leech.item.LeechSwordItem;
 import com.yuheng.leech.net.LeechPackets;
+import com.yuheng.leech.storage.LeechStorageState;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
@@ -32,10 +33,15 @@ public class LeechMod implements ModInitializer {
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.COMBAT).register(entries -> entries.add(LeechSwordItem.createDefaultStack()));
 
         LeechPackets.registerServer();
-        ServerTickEvents.END_SERVER_TICK.register(LeechInventoryHealthHandler::tick);
-        ServerTickEvents.END_SERVER_TICK.register(LeechReviveHandler::tick);
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            var players = server.getPlayerManager().getPlayerList();
+            if (players.isEmpty()) return;
+            var state = LeechStorageState.get(server);
+            for (var player : players) {
+                LeechInventoryHealthHandler.updatePlayer(player);
+                LeechReviveHandler.tick(player, state);
+            }
+        });
         LeechBlockDamageHandler.register();
-
-        System.out.println("Leech Sword Loaded!");
     }
 }

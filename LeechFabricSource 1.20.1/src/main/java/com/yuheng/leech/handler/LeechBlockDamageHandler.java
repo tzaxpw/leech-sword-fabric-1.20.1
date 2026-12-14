@@ -1,5 +1,6 @@
 package com.yuheng.leech.handler;
 
+import com.yuheng.leech.core.LeechRules;
 import com.yuheng.leech.item.LeechSwordItem;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.entity.player.PlayerEntity;
@@ -12,25 +13,14 @@ public final class LeechBlockDamageHandler {
 
     public static void register() {
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
-            if (reentryBypass) {
-                return true;
-            }
-
-            if (!(entity instanceof PlayerEntity player)) {
-                return true;
-            }
-
-            if (!player.isUsingItem() || !LeechSwordItem.isLeechSwordActiveItem(player)) {
-                return true;
-            }
-
-            if (amount <= 0.0F) {
+            if (reentryBypass || amount <= 0 || !(entity instanceof PlayerEntity player)
+                    || !player.isUsingItem() || !LeechSwordItem.isLeechSwordActiveItem(player)) {
                 return true;
             }
 
             try {
                 reentryBypass = true;
-                entity.damage(source, amount * 0.35F);
+                entity.damage(source, amount * LeechRules.DAMAGE_TAKEN);
             } finally {
                 reentryBypass = false;
             }

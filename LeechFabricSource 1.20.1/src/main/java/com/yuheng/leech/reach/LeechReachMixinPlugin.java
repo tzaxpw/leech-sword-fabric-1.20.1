@@ -1,12 +1,11 @@
 package com.yuheng.leech.reach;
 
+import java.util.List;
+import java.util.Set;
 import net.fabricmc.loader.api.FabricLoader;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
-
-import java.util.List;
-import java.util.Set;
 
 /** Select one distance provider so the sword's bonus cannot be counted twice. */
 public final class LeechReachMixinPlugin implements IMixinConfigPlugin {

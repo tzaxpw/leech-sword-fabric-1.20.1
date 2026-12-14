@@ -3,11 +3,12 @@ package com.yuheng.leech.reach;
 import com.yuheng.leech.item.LeechSwordItem;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
+import static com.yuheng.leech.core.LeechRules.EXTRA_RANGE;
 
 /** Minecraft 1.20.1 reach compatibility. Replace this and the reach mixins with
  * native interaction range attributes when porting to 1.20.5 or newer. */
 public final class LeechReach {
-    private static final double EXTRA_RANGE = 1.0;
+
 
     private LeechReach() {
     }

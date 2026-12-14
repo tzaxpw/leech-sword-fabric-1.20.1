@@ -2,7 +2,9 @@ package com.yuheng.leech.handler;
 
 import com.yuheng.leech.item.LeechSwordItem;
 import com.yuheng.leech.storage.LeechStorageState;
-import com.yuheng.leech.util.LeechUtil;
+import java.util.Locale;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.network.packet.s2c.play.SubtitleS2CPacket;
 import net.minecraft.network.packet.s2c.play.TitleFadeS2CPacket;
 import net.minecraft.network.packet.s2c.play.TitleS2CPacket;
@@ -12,15 +14,9 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
-
-import java.util.Locale;
-import java.util.Map;
-import java.util.WeakHashMap;
+import static com.yuheng.leech.core.LeechRules.*;
 
 public final class LeechReviveHandler {
-    private static final int TICKS_PER_SECOND = 20;
-    public static final int REVIVE_COOLDOWN_TICKS = 180 * TICKS_PER_SECOND;
-    private static final int REVIVE_PROTECTION_TICKS = 5 * TICKS_PER_SECOND;
     private static final Map<ServerPlayerEntity, Integer> PROTECTION_END_TICKS = new WeakHashMap<>();
     // Negative seconds denote protection; positive seconds denote cooldown.
     private static final Map<ServerPlayerEntity, Integer> DISPLAY_SECONDS = new WeakHashMap<>();
@@ -29,7 +25,7 @@ public final class LeechReviveHandler {
     }
 
     public static boolean tryRevive(ServerPlayerEntity player) {
-        if (!LeechUtil.hasLeechSword(player)) {
+        if (!LeechPlayer.hasLeechSword(player)) {
             return false;
         }
 
@@ -43,10 +39,10 @@ public final class LeechReviveHandler {
         LeechInventoryHealthHandler.updatePlayer(player);
         // Restore full health, including the sword, equipment, and effect modifiers.
         player.setHealth(player.getMaxHealth());
-        state.setReviveCooldownTicks(player.getUuid(), REVIVE_COOLDOWN_TICKS);
-        PROTECTION_END_TICKS.put(player, server.getTicks() + REVIVE_PROTECTION_TICKS);
+        state.setReviveCooldownTicks(player.getUuid(), COOLDOWN);
+        PROTECTION_END_TICKS.put(player, server.getTicks() + PROTECTION);
         showRevivalNotice(player);
-        updateActionBar(player, -secondsCeil(REVIVE_PROTECTION_TICKS));
+        updateActionBar(player, -secondsCeil(PROTECTION));
         return true;
     }
 
@@ -77,20 +73,12 @@ public final class LeechReviveHandler {
         player.playSound(SoundEvents.ITEM_TOTEM_USE, SoundCategory.PLAYERS, 1.0F, 1.0F);
     }
 
-    public static void tick(MinecraftServer server) {
-        LeechStorageState state = LeechStorageState.get(server);
-
-        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
-            int cooldown = state.tickReviveCooldown(player.getUuid());
-            int protection = protectionTicks(player);
-            int display = protection > 0 ? -secondsCeil(protection)
-                    : (cooldown > 0 && LeechSwordItem.isLeechSwordMainHand(player) ? secondsCeil(cooldown) : 0);
-            updateActionBar(player, display);
-        }
-    }
-
-    private static int secondsCeil(int ticks) {
-        return (ticks + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND;
+    public static void tick(ServerPlayerEntity player, LeechStorageState state) {
+        int cooldown = state.tickReviveCooldown(player.getUuid());
+        int protection = protectionTicks(player);
+        int display = protection > 0 ? -secondsCeil(protection)
+                : (cooldown > 0 && LeechSwordItem.isLeechSwordMainHand(player) ? secondsCeil(cooldown) : 0);
+        updateActionBar(player, display);
     }
 
     private static void updateActionBar(ServerPlayerEntity player, int seconds) {

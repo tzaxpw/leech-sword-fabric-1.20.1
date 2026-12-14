@@ -1,8 +1,8 @@
 package com.yuheng.leech.storage;
 
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.inventory.Inventory;
 import net.minecraft.inventory.Inventories;
+import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.collection.DefaultedList;
 
@@ -74,9 +74,7 @@ public class LeechPersistentInventory implements Inventory {
 
     @Override
     public void clear() {
-        for (int i = 0; i < this.stacks.size(); i++) {
-            this.stacks.set(i, ItemStack.EMPTY);
-        }
+        stacks.clear();
         this.markDirty();
     }
 }
